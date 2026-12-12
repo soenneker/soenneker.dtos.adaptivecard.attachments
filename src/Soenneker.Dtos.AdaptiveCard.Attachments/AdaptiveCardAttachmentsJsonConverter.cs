@@ -10,23 +10,36 @@ public sealed class AdaptiveCardAttachmentsJsonConverter : JsonConverter<Adaptiv
 {
     public override AdaptiveCardAttachments Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        using JsonDocument document = JsonDocument.ParseValue(ref reader);
-        if (document.RootElement.ValueKind != JsonValueKind.Object)
+        if (reader.TokenType != JsonTokenType.StartObject)
             throw new JsonException("An Adaptive Card attachment must be an object.");
 
         var attachment = new AdaptiveCardAttachments();
-        foreach (JsonProperty property in document.RootElement.EnumerateObject())
+        while (reader.Read())
         {
-            StringComparison comparison = options.PropertyNameCaseInsensitive ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-            if (property.Name.Equals("contentType", comparison))
-                attachment.ContentType = property.Value.GetString() ?? throw new JsonException("contentType cannot be null.");
-            else if (property.Name.Equals("contentUrl", comparison))
-                attachment.ContentUrl = property.Value.GetString();
-            else if (property.Name.Equals("content", comparison))
-                attachment.Content = property.Value.Deserialize(SchemaJsonContext.Default.AdaptiveCard);
+            if (reader.TokenType == JsonTokenType.EndObject)
+                return attachment;
+            if (reader.TokenType != JsonTokenType.PropertyName)
+                throw new JsonException();
+
+            string? property = reader.ValueTextEquals("contentType"u8) ? "contentType" :
+                reader.ValueTextEquals("contentUrl"u8) ? "contentUrl" :
+                reader.ValueTextEquals("content"u8) ? "content" :
+                options.PropertyNameCaseInsensitive ? reader.GetString() : null;
+
+            if (!reader.Read())
+                throw new JsonException();
+
+            if (string.Equals(property, "contentType", StringComparison.OrdinalIgnoreCase))
+                attachment.ContentType = reader.GetString() ?? throw new JsonException("contentType cannot be null.");
+            else if (string.Equals(property, "contentUrl", StringComparison.OrdinalIgnoreCase))
+                attachment.ContentUrl = reader.GetString();
+            else if (string.Equals(property, "content", StringComparison.OrdinalIgnoreCase))
+                attachment.Content = JsonSerializer.Deserialize(ref reader, SchemaJsonContext.Default.AdaptiveCard);
+            else
+                reader.Skip();
         }
 
-        return attachment;
+        throw new JsonException("Incomplete Adaptive Card attachment.");
     }
 
     public override void Write(Utf8JsonWriter writer, AdaptiveCardAttachments value, JsonSerializerOptions options)
