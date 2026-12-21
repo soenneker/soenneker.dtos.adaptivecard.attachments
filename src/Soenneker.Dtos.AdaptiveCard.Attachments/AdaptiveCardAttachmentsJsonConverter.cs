@@ -61,12 +61,19 @@ public sealed class AdaptiveCardAttachmentsJsonConverter : JsonConverter<Adaptiv
                 reader.ValueTextEquals("contentUrl"u8) ? "contentUrl" :
                 reader.ValueTextEquals("content"u8) ? "content" : null;
 
-        string? property = reader.GetString();
-        if (string.Equals(property, "contentType", StringComparison.OrdinalIgnoreCase))
+        // Even fully escaped, the longest known name fits in 11 six-byte escapes.
+        const int maxLength = 11 * 6;
+        long length = reader.HasValueSequence ? reader.ValueSequence.Length : reader.ValueSpan.Length;
+        Span<char> buffer = stackalloc char[maxLength];
+        ReadOnlySpan<char> property = length <= maxLength
+            ? buffer[..reader.CopyString(buffer)]
+            : reader.GetString().AsSpan();
+
+        if (property.Equals("contentType", StringComparison.OrdinalIgnoreCase))
             return "contentType";
-        if (string.Equals(property, "contentUrl", StringComparison.OrdinalIgnoreCase))
+        if (property.Equals("contentUrl", StringComparison.OrdinalIgnoreCase))
             return "contentUrl";
-        return string.Equals(property, "content", StringComparison.OrdinalIgnoreCase) ? "content" : null;
+        return property.Equals("content", StringComparison.OrdinalIgnoreCase) ? "content" : null;
     }
 
     public override void Write(Utf8JsonWriter writer, AdaptiveCardAttachments value, JsonSerializerOptions options)

@@ -10,6 +10,16 @@ public class AdaptiveCardAttachmentsTests : HostedUnitTest
     }
 
     [Test]
+    public void ReadsFullyEscapedPropertyAfterLongUnknownName()
+    {
+        const string json = """{"\u0041abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghij":{},"\u0043\u004f\u004e\u0054\u0045\u004e\u0054\u0054\u0059\u0050\u0045":"custom"}""";
+        var options = new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        var attachment = System.Text.Json.JsonSerializer.Deserialize<AdaptiveCardAttachments>(json, options)!;
+        if (attachment.ContentType != "custom")
+            throw new System.InvalidOperationException("Fully escaped content type was ignored.");
+    }
+
+    [Test]
     public void PreservesCaseSensitivityAndEscapedContentType()
     {
         const string json = """{"contentType":"application\u002fvnd.microsoft.card.adaptive","ContentType":"other","ContentUrl":"ignored"}""";
