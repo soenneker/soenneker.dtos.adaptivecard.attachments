@@ -10,6 +10,25 @@ public class AdaptiveCardAttachmentsTests : HostedUnitTest
     }
 
     [Test]
+    public void PreservesCaseSensitivityAndEscapedContentType()
+    {
+        const string json = """{"contentType":"application\u002fvnd.microsoft.card.adaptive","ContentType":"other","ContentUrl":"ignored"}""";
+        var attachment = System.Text.Json.JsonSerializer.Deserialize<AdaptiveCardAttachments>(json)!;
+        if (attachment.ContentType != "application/vnd.microsoft.card.adaptive" || attachment.ContentUrl != null)
+            throw new System.InvalidOperationException("Incorrect case-sensitive attachment.");
+    }
+
+    [Test]
+    public void PreservesCustomContentTypeAndSkipsUnknownNames()
+    {
+        const string json = """{"\u00e9":[{}],"CONTENTTYPE":"custom","CONTENTURL":"next","CONTENT":null}""";
+        var options = new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        var attachment = System.Text.Json.JsonSerializer.Deserialize<AdaptiveCardAttachments>(json, options)!;
+        if (attachment.ContentType != "custom" || attachment.ContentUrl != "next" || attachment.Content != null)
+            throw new System.InvalidOperationException("Incorrect case-insensitive attachment.");
+    }
+
+    [Test]
     public void ReadsNestedUnknownPropertiesAndMixedCaseNames()
     {
         const string json = """[{"other":{"ignored":[1,2]},"ContentType":"example","contentUrl":null},{"content\u0055rl":"next"}]""";

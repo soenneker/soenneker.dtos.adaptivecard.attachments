@@ -8,6 +8,8 @@ namespace Soenneker.Dtos.AdaptiveCard.Attachments;
 [JsonConverter(typeof(AdaptiveCardAttachmentsJsonConverter))]
 public class AdaptiveCardAttachments
 {
+    internal const string DefaultContentType = "application/vnd.microsoft.card.adaptive";
+
     /// <summary>
     /// MIME type of the attachment. Adaptive Cards use <c>application/vnd.microsoft.card.adaptive</c>.
     /// </summary>
@@ -31,7 +33,7 @@ public class AdaptiveCardAttachments
     /// </summary>
     public AdaptiveCardAttachments()
     {
-        ContentType = "application/vnd.microsoft.card.adaptive";
+        ContentType = DefaultContentType;
     }
 
     /// <summary>
